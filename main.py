@@ -8,7 +8,7 @@ mkdirSync("/output",{recursive:true});
 for (const file of readdirSync("/input")) { // each /input/<id>.in
   if (!file.endsWith(".in")) continue;
   const lines = readFileSync("/input/"+file,"utf8").split("\\n");
-  if (lines.at(-1)==="") lines.pop(); // ignore single trailing empty line
+  if (lines[lines.length-1]==="") lines.pop(); // single trailing empty line
   const seen = new Set(), out = lines.length ? [lines[0]] : []; // header
   for (let i=1;i<lines.length;i++) {
     const row = lines[i], n = seen.size;
