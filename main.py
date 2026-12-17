@@ -1,29 +1,22 @@
 import os
 
-ENTRY = """// main.mjs - deduplicate a CSV: header once, exact duplicate data
-// rows removed, first occurrence and original order kept.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-
-mkdirSync("/output", { recursive: true });
-
-// Every /input/<id>.in becomes /output/<id>.out.
-for (const file of readdirSync("/input")) {
+ENTRY = """// main.mjs - CSV dedupe: header once unchanged, exact duplicate data
+// rows dropped, first occurrence and order kept. One read, one pass,
+// one write per file; a Set checks each row in O(1).
+import {readdirSync,readFileSync,writeFileSync,mkdirSync} from "node:fs";
+mkdirSync("/output",{recursive:true});
+for (const file of readdirSync("/input")) { // each /input/<id>.in
   if (!file.endsWith(".in")) continue;
-  const lines = readFileSync("/input/" + file, "utf8").split("\\n");
-  if (lines[lines.length - 1] === "") lines.pop(); // trailing empty line
-  const seen = new Set();
-  const out = [];
-  for (let i = 0; i < lines.length; i++) {
-    const row = lines[i];
-    if (i === 0) {
-      out.push(row); // header, printed once unchanged
-    } else if (!seen.has(row)) {
-      seen.add(row);
-      out.push(row);
-    }
+  const lines = readFileSync("/input/"+file,"utf8").split("\\n");
+  if (lines.at(-1)==="") lines.pop(); // ignore single trailing empty line
+  const seen = new Set(), out = lines.length ? [lines[0]] : []; // header
+  for (let i=1;i<lines.length;i++) {
+    const row = lines[i], n = seen.size;
+    seen.add(row); // one hash lookup, not has() + add()
+    if (seen.size>n) out.push(row); // first time this row appears
   }
-  const id = file.slice(0, -3);
-  writeFileSync("/output/" + id + ".out", out.join("\\n") + "\\n");
+  writeFileSync("/output/"+file.slice(0,-3)+".out", // /output/<id>.out
+    out.length ? out.join("\\n")+"\\n" : "");
 }
 """
 
